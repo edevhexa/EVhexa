@@ -1,0 +1,402 @@
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+@tailwind base;@tailwind components;@tailwind utilities;
+body{background:#080a1c;color:#dbe6ee;font-family:Inter,sans-serif}
+.inp{width:100%;background:#080a1c;border:1px solid #36275f;border-radius:.5rem;padding:.6rem .8rem;outline:none}
+.inp:focus{border-color:#b26bff}
+.btn{background:linear-gradient(90deg,#b26bff,#ff8a3d);color:#041016;font-weight:600;border-radius:.5rem;padding:.55rem 1.1rem}
+button:focus-visible,a:focus-visible{outline:2px solid #ff8a3d;outline-offset:2px}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+.sweep{animation:sweep 4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.sweep{animation:none}}
+
+@keyframes drive{from{transform:translateX(-280px)}to{transform:translateX(100vw)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes road{from{background-position:0 0}to{background-position:-80px 0}}
+.car{animation:drive 10s linear infinite}
+.wheel{transform-box:fill-box;transform-origin:center;animation:spin .5s linear infinite}
+.road{background:repeating-linear-gradient(90deg,#b26bff55 0 40px,transparent 40px 80px);animation:road .6s linear infinite}
+@media (prefers-reduced-motion:reduce){.car{animation:none;transform:translateX(30vw)}.wheel,.road{animation:none}}
+
+.slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;animation:fade 25s infinite}
+@keyframes fade{0%{opacity:0}4%{opacity:1}20%{opacity:1}24%{opacity:0}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.slide{animation:none}.slide:first-child{opacity:1}}
+
+.hero-ov{background:linear-gradient(90deg,#080a1c,rgba(8,10,28,.7),rgba(8,10,28,.3))}
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="light"] body{background:#f7f4fc;color:#1a1230}
+html[data-theme="light"] .bg-ink{background-color:#f7f4fc}
+html[data-theme="light"] .bg-ink\/90{background-color:rgba(247,244,252,.92)}
+html[data-theme="light"] .bg-panel{background-color:#fff}
+html[data-theme="light"] [class*="border-[#251a45]"]{border-color:#e2daf0}
+html[data-theme="light"] [class*="border-[#36275f]"]{border-color:#d3c8e8}
+html[data-theme="light"] .text-slate-300{color:#334155}
+html[data-theme="light"] .text-slate-400{color:#475569}
+html[data-theme="light"] .text-slate-500{color:#64748b}
+html[data-theme="light"] .text-slate-600{color:#cbd5e1}
+html[data-theme="light"] .text-volt{color:#6d28d9}
+html[data-theme="light"] .text-hexa{color:#c2410c}
+html[data-theme="light"] .text-red-400{color:#dc2626}
+html[data-theme="light"] .inp{background:#fff;border-color:#d3c8e8;color:#1a1230}
+html[data-theme="light"] .inp:focus{border-color:#7c3aed}
+html[data-theme="light"] .hero-ov{background:linear-gradient(90deg,#f7f4fc,rgba(247,244,252,.85),rgba(247,244,252,.4))}
+html[data-theme="light"] [class*="bg-[#4a2a9a]"]{color:#fff}
+html[data-theme="light"] .road{opacity:.8}
+
+/* tap motion blur (~0.9s) */
+@keyframes tapBlur{0%{filter:blur(0);transform:translateX(0) scale(1)}25%{filter:blur(3px);transform:translateX(4px) scale(.97)}60%{filter:blur(1.5px);transform:translateX(-1px) scale(1.01)}100%{filter:blur(0);transform:none}}
+.tap-blur{animation:tapBlur .9s ease-out}
+/* page-open intro: car drives left to right over a blurred page, blur then fades out */
+.intro{position:fixed;inset:0;z-index:100;pointer-events:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:rgba(8,10,28,.35);animation:introFade 2.3s ease forwards}
+@keyframes introFade{0%{opacity:0}8%{opacity:1}74%{opacity:1}100%{opacity:0}}
+.intro-car{animation:introDrive 1.7s cubic-bezier(.45,0,.55,1) .15s both}
+@keyframes introDrive{from{transform:translateX(-380px)}to{transform:translateX(calc(100vw + 40px))}}
+html[data-theme="light"] .intro{background:rgba(247,244,252,.45)}
+@media (prefers-reduced-motion:reduce){.intro{display:none}.tap-blur{animation:none}}
+
+/* photo car (replaces the drawn green car) */
+@keyframes driveP{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}
+@keyframes introDrive{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}
+
+/* realistic car rig: photo body + exactly-fitted spinning wheels + soft night lights */
+.rig{position:relative;aspect-ratio:557/166;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-1px)}}
+.rig-body,.rig-refl{position:absolute;inset:0;background:url(/car.png) center/100% 100% no-repeat}
+.rig-body{filter:drop-shadow(0 5px 8px rgba(0,0,0,.55))}
+.rig-refl{top:94%;transform:scaleY(-1);opacity:.32;filter:blur(1.2px);-webkit-mask-image:linear-gradient(to top,#000,transparent 60%);mask-image:linear-gradient(to top,#000,transparent 60%)}
+.rig-shadow{position:absolute;left:3%;width:94%;bottom:-2%;height:10%;background:radial-gradient(ellipse at center,rgba(0,0,0,.8),transparent 70%);filter:blur(4px)}
+.rig-trail{position:absolute;right:97%;top:46%;width:60%;height:5%;border-radius:6px;background:linear-gradient(to left,rgba(178,107,255,.5),rgba(255,138,61,.2) 40%,transparent);filter:blur(3px)}
+.whl{position:absolute;aspect-ratio:1;border-radius:50%;background-size:100% 100%;animation:spin .8s linear infinite;will-change:transform}
+.whl-f{left:70.621%;top:44.312%;width:14.051%;background-image:url(/wheel-f.png)}
+.whl-r{left:11.162%;top:42.874%;width:14.272%;background-image:url(/wheel-r.png)}
+.rig-beam{position:absolute;left:92.59%;top:48.43%;width:95%;aspect-ratio:5/1;transform:translateY(-40%) rotate(3deg);transform-origin:0 50%;background:radial-gradient(ellipse 100% 55% at 0% 50%,rgba(255,244,214,.62),rgba(255,244,214,.2) 40%,transparent 72%);-webkit-mask-image:linear-gradient(90deg,#000 10%,transparent 100%);mask-image:linear-gradient(90deg,#000 10%,transparent 100%);filter:blur(5px);mix-blend-mode:screen;opacity:0;transition:opacity .6s}
+.rig-pool{position:absolute;left:92.59%;bottom:-5%;width:75%;height:14%;border-radius:50%;background:radial-gradient(ellipse at 15% 50%,rgba(255,236,190,.55),rgba(255,236,190,.16) 45%,transparent 72%);filter:blur(4px);mix-blend-mode:screen;opacity:0;transition:opacity .6s}
+.rig-hl,.rig-tl{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);mix-blend-mode:screen;opacity:0;transition:opacity .6s}
+.rig-hl{left:92.59%;top:48.43%;width:7%;background:radial-gradient(circle,#fff 0,rgba(255,244,214,.9) 18%,rgba(255,226,160,.35) 48%,transparent 70%)}
+.rig-tl{left:3.59%;top:50.60%;width:8%;background:radial-gradient(circle,#fff 0,rgba(255,70,70,.85) 20%,rgba(255,30,30,.3) 50%,transparent 72%)}
+html:not([data-theme="light"]) :is(.rig-beam,.rig-pool,.rig-hl,.rig-tl){opacity:1}
+.hero-rig{width:clamp(340px,40vw,600px)}.intro-rig{width:clamp(420px,62vw,820px)}
+.drive{animation:driveP 11s linear infinite}
+/* dedicated road for the moving car */
+.hero-road{position:absolute;left:0;right:0;bottom:0;height:96px;border-top:2px solid #3a2a6a;
+background:radial-gradient(ellipse 60% 140% at 50% 0,rgba(178,107,255,.18),transparent 70%),repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1px,transparent 1px 6px),linear-gradient(to bottom,#1b1638 0,#110e29 40%,#08061a 100%);
+box-shadow:0 -12px 30px rgba(178,107,255,.22),inset 0 2px 0 rgba(178,107,255,.45)}
+.hero-road::before{content:"";position:absolute;left:0;right:0;top:70%;height:4px;border-radius:2px;background:repeating-linear-gradient(90deg,#ffd36b 0 64px,transparent 64px 150px);background-size:150px 4px;opacity:.85;animation:roadMove .75s linear infinite}
+.hero-road::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,transparent 0 14%,rgba(255,255,255,.14) 14% 15.5%,transparent 15.5% 90%,rgba(255,255,255,.1) 90% 91.5%,transparent 91.5%),repeating-linear-gradient(90deg,transparent 0 240px,rgba(255,138,61,.1) 280px,transparent 320px 520px);background-size:auto,520px 100%;animation:roadGlow 2.4s linear infinite}
+@keyframes roadMove{to{background-position:-150px 0}}
+@keyframes roadGlow{to{background-position:0 0,-520px 0}}
+.hero-ov{background:linear-gradient(90deg,rgba(8,10,28,.82),rgba(8,10,28,.45) 55%,rgba(8,10,28,.15))}
+.tbtn:hover{background:rgba(178,107,255,.15)}
+.tbtn[aria-checked="true"]{background:rgba(255,138,61,.2);color:#ff8a3d;box-shadow:0 0 0 1px #ff8a3d}
+html[data-theme="light"] .tbtn[aria-checked="true"]{color:#c2410c;box-shadow:0 0 0 1px #c2410c}
+@media (prefers-reduced-motion:reduce){.drive{animation:none;transform:translateX(30vw)}.whl,.rig,.hero-road::before,.hero-road::after{animation:none}}
+
+/* ================= DAY (light) THEME ================= */
+.day-scene{position:absolute;inset:0;display:none;overflow:hidden}
+html[data-theme="light"] .day-scene{display:block}
+html[data-theme="light"] .slide{display:none}
+.day-sky{position:absolute;inset:0;background:linear-gradient(to bottom,#3a9bf0 0,#74bdf7 34%,#b9e0fc 68%,#eaf6ff 100%)}
+.day-sunwrap{position:absolute;right:10%;top:6%;width:clamp(90px,12vw,170px);aspect-ratio:1}
+.day-sun{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#fff 0,#fffbe0 22%,rgba(255,228,140,.85) 42%,rgba(255,205,100,.3) 62%,transparent 72%);animation:sunPulse 6s ease-in-out infinite}
+.day-rays{position:absolute;inset:-250%;border-radius:50%;background:repeating-conic-gradient(rgba(255,244,190,.24) 0 4deg,transparent 4deg 18deg);-webkit-mask-image:radial-gradient(circle,#000 8%,transparent 66%);mask-image:radial-gradient(circle,#000 8%,transparent 66%);animation:raysSpin 140s linear infinite}
+.day-cloud{position:absolute;left:0;background:url(/day/cloud.svg) center/contain no-repeat;animation:cloudDrift linear infinite;will-change:transform}
+.day-cloud.c1{top:6%;width:320px;height:128px;opacity:.92;animation-duration:120s;animation-delay:-30s}
+.day-cloud.c2{top:17%;width:220px;height:88px;opacity:.72;animation-duration:170s;animation-delay:-100s}
+.day-cloud.c3{top:28%;width:380px;height:152px;opacity:.8;animation-duration:140s;animation-delay:-70s}
+.day-cloud.c4{top:3%;width:180px;height:72px;opacity:.6;animation-duration:200s;animation-delay:-150s}
+.day-far,.day-near,.day-trees{position:absolute;left:0;right:0;background-repeat:repeat-x;background-position:0 100%;animation:scrollBg linear infinite}
+.day-far{bottom:94px;height:210px;background-image:url(/day/far.svg);background-size:1600px 210px;animation-duration:120s}
+.day-near{bottom:94px;height:150px;background-image:url(/day/near.svg);background-size:1600px 150px;animation-duration:55s}
+.day-trees{bottom:92px;height:100px;background-image:url(/day/trees.svg);background-size:1600px 100px;animation-duration:14s;filter:drop-shadow(0 2px 2px rgba(10,50,30,.25))}
+@keyframes cloudDrift{from{transform:translateX(-30vw)}to{transform:translateX(125vw)}}
+@keyframes raysSpin{to{transform:rotate(360deg)}}
+@keyframes sunPulse{50%{transform:scale(1.06);filter:brightness(1.06)}}
+@keyframes scrollBg{to{background-position-x:-1600px}}
+/* page palette */
+html[data-theme="light"] body{background:linear-gradient(180deg,#bfe0fb 0,#e1f0ff 520px,#f2f8ff 1100px) #f4f9ff;color:#0f2740}
+html[data-theme="light"] .bg-ink{background-color:#eaf5ff}
+html[data-theme="light"] .bg-ink\/90{background-color:rgba(255,255,255,.78);box-shadow:0 1px 0 rgba(30,110,200,.12),0 6px 20px rgba(30,110,200,.08)}
+html[data-theme="light"] .bg-panel{background-color:#fff;box-shadow:0 1px 2px rgba(15,60,110,.06),0 10px 28px rgba(30,110,200,.1)}
+html[data-theme="light"] footer.bg-panel{background:linear-gradient(#e6f2ff,#d3e7fb);box-shadow:none}
+html[data-theme="light"] [class*="border-[#251a45]"]{border-color:#cfe0f3}
+html[data-theme="light"] [class*="border-[#36275f]"]{border-color:#b9d1ea}
+html[data-theme="light"] .text-slate-300{color:#243b53}
+html[data-theme="light"] .text-slate-400{color:#42586f}
+html[data-theme="light"] .text-slate-500{color:#5b7189}
+html[data-theme="light"] .text-slate-600{color:#b6cbe0}
+html[data-theme="light"] .text-volt{color:#0b6bd3}
+html[data-theme="light"] .text-hexa{color:#c05a00}
+html[data-theme="light"] .hover\:text-volt:hover{color:#0b6bd3}
+html[data-theme="light"] .hover\:border-volt:hover{border-color:#0b6bd3}
+html[data-theme="light"] .hover\:bg-hexa\/10:hover{background:rgba(255,160,40,.16)}
+html[data-theme="light"] .bg-hexa\/15{background:rgba(255,160,40,.2)}
+html[data-theme="light"] .btn{background:linear-gradient(90deg,#2b9bff,#ffb347);color:#07203f;box-shadow:0 4px 14px rgba(43,155,255,.3)}
+html[data-theme="light"] .inp{background:#fff;border-color:#b9d1ea;color:#0f2740}
+html[data-theme="light"] .inp:focus{border-color:#0b6bd3;box-shadow:0 0 0 3px rgba(43,155,255,.2)}
+html[data-theme="light"] [class*="bg-[#4a2a9a]"]{background:#1d6fc4;color:#fff}
+html[data-theme="light"] [class*="to-[#2a1250]"]{--tw-gradient-to:#cfe5fb}
+html[data-theme="light"] .hero-ov{background:linear-gradient(90deg,rgba(255,255,255,.62),rgba(255,255,255,.28) 55%,rgba(255,255,255,0))}
+html[data-theme="light"] .intro{background:rgba(214,235,255,.5)}
+html[data-theme="light"] .tbtn[aria-checked="true"]{background:rgba(255,160,40,.25);color:#c05a00;box-shadow:0 0 0 1px #e07a10}
+/* day road + car in sunlight */
+html[data-theme="light"] .hero-road{border-top:0;box-shadow:0 -4px 14px rgba(255,255,255,.35);background:radial-gradient(ellipse 50% 120% at 72% 0,rgba(255,255,255,.22),transparent 70%),repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 5px),linear-gradient(to bottom,#e5eaf0 0,#cdd4dc 7px,#9aa3ad 8px,#5b6570 15px,#4d5762 55%,#3b434d 100%)}
+html[data-theme="light"] .hero-road::before{background:repeating-linear-gradient(90deg,#fff 0 64px,transparent 64px 150px);background-size:150px 4px;opacity:.95}
+html[data-theme="light"] .hero-road::after{background:linear-gradient(to bottom,transparent 0 22%,rgba(255,255,255,.55) 22% 24%,transparent 24% 90%,rgba(255,255,255,.4) 90% 92%,transparent 92%),repeating-linear-gradient(90deg,transparent 0 240px,rgba(255,255,255,.1) 280px,transparent 320px 520px);background-size:auto,520px 100%}
+html[data-theme="light"] .rig-body{filter:drop-shadow(0 4px 4px rgba(20,40,70,.4))}
+html[data-theme="light"] .rig-shadow{background:radial-gradient(ellipse at center,rgba(10,20,40,.6),transparent 70%)}
+html[data-theme="light"] .rig-refl{opacity:.14}
+html[data-theme="light"] .rig-trail{display:none}
+@media (prefers-reduced-motion:reduce){.day-cloud,.day-rays,.day-sun,.day-far,.day-near,.day-trees{animation:none}}
+
+html[data-theme="light"] [class*="from-panel"]{--tw-gradient-from:#eaf4ff;--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to,#cfe5fb)}
+
+.intro-wrap{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+
+.btn:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.35);box-shadow:none}
+
+/* ===== EV sections ===== */
+.bleed{margin-right:calc(50% - 50vw);padding-right:calc(50vw - 50%)}
+.no-scrollbar{scrollbar-width:none}.no-scrollbar::-webkit-scrollbar{display:none}
+.nav-arrow{position:absolute;top:42%;display:none;height:2.5rem;width:2.5rem;place-items:center;border-radius:9999px;border:1px solid #36275f;background:#120f2a;box-shadow:0 6px 18px rgba(0,0,0,.4);z-index:5}
+@media (min-width:768px){.nav-arrow{display:grid}}
+.nav-arrow:hover{border-color:#b26bff}
+.finder{position:relative;border-radius:1.25rem;border:1px solid #36275f;background:linear-gradient(135deg,rgba(178,107,255,.18),rgba(255,138,61,.08) 60%,transparent),#120f2a;box-shadow:0 0 0 1px rgba(178,107,255,.1),0 24px 60px rgba(0,0,0,.35)}
+.arch{border-radius:110px 110px 16px 16px/90px 90px 16px 16px;background:radial-gradient(ellipse at 50% 100%,rgba(178,107,255,.5),transparent 65%),linear-gradient(#1d1544,#120f2a);border:1px solid #251a45;overflow:visible}
+.arch-sm{border-radius:70px 70px 12px 12px/60px 60px 12px 12px;background:radial-gradient(ellipse at 50% 100%,rgba(255,138,61,.35),transparent 65%),linear-gradient(#1d1544,#120f2a);border:1px solid #251a45}
+.vs-badge{background:linear-gradient(135deg,#b26bff,#ff8a3d);color:#1a0b2e;box-shadow:0 0 0 4px #120f2a}
+.news-banner{background:linear-gradient(135deg,rgba(178,107,255,.12),transparent 55%),#120f2a}
+.news-callout{background:linear-gradient(145deg,#b26bff,#ff8a3d);color:#1a0b2e}
+.live-dot{height:8px;width:8px;border-radius:50%;background:#1a0b2e;animation:pulseDot 1.4s ease-in-out infinite}
+@keyframes pulseDot{50%{transform:scale(1.6);opacity:.4}}
+html[data-theme="light"] .nav-arrow{background:#fff;border-color:#b9d1ea;box-shadow:0 6px 18px rgba(30,110,200,.18)}
+html[data-theme="light"] .finder{border-color:#b9d1ea;background:linear-gradient(135deg,rgba(43,155,255,.14),rgba(255,179,71,.14) 70%),#fff;box-shadow:0 20px 50px rgba(30,110,200,.15)}
+html[data-theme="light"] .arch,html[data-theme="light"] .arch-sm{background:radial-gradient(ellipse at 50% 100%,rgba(255,179,71,.55),transparent 65%),linear-gradient(#cfe8ff,#eef7ff);border-color:#cfe0f3}
+html[data-theme="light"] .vs-badge{background:linear-gradient(135deg,#2b9bff,#ffb347);color:#07203f;box-shadow:0 0 0 4px #fff}
+html[data-theme="light"] .news-banner{background:linear-gradient(135deg,rgba(43,155,255,.12),transparent 55%),#fff;border-color:#b9d1ea}
+html[data-theme="light"] .news-callout{background:linear-gradient(145deg,#2b9bff,#ffb347);color:#07203f}
+html[data-theme="light"] .live-dot{background:#07203f}
+@media (prefers-reduced-motion:reduce){.live-dot{animation:none}}
+
+/* ===== compact hero (about half the old height) ===== */
+.hero-rig{width:clamp(220px,26vw,380px)}
+.hero-road{height:64px}
+.day-far{bottom:62px;height:130px;background-size:990px 130px;animation-name:scrollFar}
+.day-near{bottom:62px;height:90px;background-size:960px 90px;animation-name:scrollNear}
+.day-trees{bottom:60px;height:60px;background-size:960px 60px;animation-name:scrollTrees}
+@keyframes scrollFar{to{background-position-x:-990px}}
+@keyframes scrollNear{to{background-position-x:-960px}}
+@keyframes scrollTrees{to{background-position-x:-960px}}
+/* Road ko static (ruka hua) rakhne ke liye */
+.road,
+.hero-road::before,
+.hero-road::after {
+  animation: none;
+}
+.day-far,
+.day-near,
+.day-trees {
+  animation: none;
+}
+/* ================= WARM CREAM & GOLD THEME ================= */
+html[data-theme="light"] {
+  color-scheme: light;
+}
+html[data-theme="light"] body {
+  background: linear-gradient(180deg, #fffdf7 0%, #fdf5e4 55%, #faf0d7 100%) #fffdf7;
+  color: #2b1e12;
+}
+html[data-theme="light"] .bg-ink {
+  background-color: #fdf6e7;
+}
+html[data-theme="light"] .bg-ink\/90 {
+  background-color: rgba(255, 253, 247, 0.88);
+  box-shadow: 0 1px 0 rgba(180, 140, 70, 0.16), 0 6px 20px rgba(140, 100, 35, 0.06);
+}
+html[data-theme="light"] .bg-panel {
+  background-color: #fffef9;
+  box-shadow: 0 2px 6px rgba(138, 100, 35, 0.05), 0 12px 32px rgba(138, 100, 35, 0.12);
+}
+html[data-theme="light"] footer.bg-panel {
+  background: linear-gradient(180deg, #faf1dd, #f3e4c3);
+  box-shadow: none;
+}
+html[data-theme="light"] [class*="border-[#251a45]"] {
+  border-color: #e6d8be;
+}
+html[data-theme="light"] [class*="border-[#36275f]"] {
+  border-color: #d8c5a3;
+}
+html[data-theme="light"] .text-slate-300 { color: #4a3723; }
+html[data-theme="light"] .text-slate-400 { color: #7d664c; }
+html[data-theme="light"] .text-slate-500 { color: #9a8468; }
+html[data-theme="light"] .text-slate-600 { color: #d6c7ae; }
+html[data-theme="light"] .text-volt { color: #b86e00; }
+html[data-theme="light"] .text-hexa { color: #e59a16; }
+html[data-theme="light"] .fill-hexa { fill: #f4b942; color: #f4b942; }
+html[data-theme="light"] .hover\:text-volt:hover { color: #b86e00; }
+html[data-theme="light"] .hover\:border-volt:hover { border-color: #df940e; }
+html[data-theme="light"] .bg-hexa\/15 { background: rgba(244, 185, 66, 0.22); }
+
+/* Warm beige input & textarea */
+html[data-theme="light"] .inp {
+  background: #f5ede0;
+  border-color: #d7c4a5;
+  color: #2b1e12;
+  border-radius: 0.75rem;
+}
+html[data-theme="light"] .inp::placeholder {
+  color: #a08e75;
+}
+html[data-theme="light"] .inp:focus {
+  border-color: #df940e;
+  box-shadow: 0 0 0 3px rgba(244, 185, 66, 0.25);
+}
+
+/* Golden pill-shaped CTA button */
+html[data-theme="light"] .btn {
+  background: linear-gradient(90deg, #ffe24a 0%, #f4b624 55%, #de910c 100%);
+  color: #24170a;
+  font-weight: 700;
+  border-radius: 9999px;
+  box-shadow: 0 6px 18px rgba(222, 145, 12, 0.32);
+}
+html[data-theme="light"] .btn:hover {
+  filter: brightness(1.03);
+}
+
+/* EV News, Finder, Popular EVs & Compare cards */
+html[data-theme="light"] .finder {
+  border-color: #e2cfa9;
+  background: linear-gradient(135deg, rgba(255, 226, 74, 0.14), rgba(222, 145, 12, 0.08) 70%), #fffef9;
+  box-shadow: 0 18px 45px rgba(138, 100, 35, 0.12);
+}
+html[data-theme="light"] .arch,
+html[data-theme="light"] .arch-sm {
+  background: radial-gradient(ellipse at 50% 100%, rgba(244, 185, 66, 0.38), transparent 65%), linear-gradient(#fbf1db, #fffaf0);
+  border-color: #e6d8be;
+}
+html[data-theme="light"] .news-banner {
+  background: linear-gradient(135deg, rgba(255, 226, 74, 0.12), transparent 55%), #fffef9;
+  border-color: #e2cfa9;
+}
+html[data-theme="light"] .news-callout,
+html[data-theme="light"] .vs-badge {
+  background: linear-gradient(145deg, #ffe24a, #df940e);
+  color: #24170a;
+}
+html[data-theme="light"] .vs-badge {
+  box-shadow: 0 0 0 4px #fffef9;
+}
+html[data-theme="light"] .live-dot {
+  background: #24170a;
+}
+html[data-theme="light"] .nav-arrow {
+  background: #fffef9;
+  border-color: #d8c5a3;
+  box-shadow: 0 6px 18px rgba(138, 100, 35, 0.15);
+}
+html[data-theme="light"] .tbtn[aria-checked="true"] {
+  background: rgba(244, 185, 66, 0.25);
+  color: #b86e00;
+  box-shadow: 0 0 0 1px #df940e;
+}
+html[data-theme="light"] .hero-ov {
+  background: linear-gradient(90deg, rgba(255, 253, 247, 0.78), rgba(253, 245, 228, 0.4) 55%, rgba(255, 253, 247, 0));
+}
+html[data-theme="light"] [class*="from-panel"] {
+  --tw-gradient-from: #fbf3e2;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, #f1dfbc);
+}
+html[data-theme="light"] [class*="to-[#2a1250]"] {
+  --tw-gradient-to: #f1dfbc;
+}
+/* ================= MATCHING DARK & GOLD THEME ================= */
+html[data-theme="dark"] body {
+  background: #12100e;
+  color: #f5efe6;
+}
+html[data-theme="dark"] .bg-ink {
+  background-color: #12100e;
+}
+html[data-theme="dark"] .bg-ink\/90 {
+  background-color: rgba(18, 16, 14, 0.9);
+}
+html[data-theme="dark"] .bg-panel {
+  background-color: #1c1915;
+}
+html[data-theme="dark"] [class*="border-[#251a45]"] {
+  border-color: #2f281f;
+}
+html[data-theme="dark"] [class*="border-[#36275f]"] {
+  border-color: #463a2a;
+}
+html[data-theme="dark"] .text-volt { color: #f4b942; }
+html[data-theme="dark"] .text-hexa { color: #ffcf5c; }
+html[data-theme="dark"] .fill-hexa { fill: #f4b942; color: #f4b942; }
+html[data-theme="dark"] .inp {
+  background: #14110e;
+  border-color: #463a2a;
+  color: #f5efe6;
+  border-radius: 0.75rem;
+}
+html[data-theme="dark"] .inp:focus {
+  border-color: #f4b942;
+}
+html[data-theme="dark"] .btn {
+  background: linear-gradient(90deg, #ffe24a 0%, #f4b624 55%, #de910c 100%);
+  color: #1c1408;
+  font-weight: 700;
+  border-radius: 9999px;
+}
+html[data-theme="dark"] .finder,
+html[data-theme="dark"] .news-banner {
+  border-color: #463a2a;
+  background: linear-gradient(135deg, rgba(244, 185, 66, 0.12), transparent 65%), #1c1915;
+}
+html[data-theme="dark"] .news-callout,
+html[data-theme="dark"] .vs-badge {
+  background: linear-gradient(145deg, #ffe24a, #de910c);
+  color: #1c1408;
+}
+html[data-theme="dark"] .vs-badge {
+  box-shadow: 0 0 0 4px #1c1915;
+}
+/* ===== COMPACT GAPS FIX (All Sections & Cards) ===== */
+main section:not(#news) {
+  padding-top: 1.5rem !important;
+  padding-bottom: 1.25rem !important;
+}
+
+/* Do sections ke beech double gap na bane */
+main section:not(#news) + section:not(#news) {
+  padding-top: 0.75rem !important;
+}
+
+/* Section headings aur cards ke beech ka gap */
+#articles > div.grid,
+#features > div.grid,
+#reviews > div.grid {
+  margin-top: 1rem !important;
+  gap: 0.75rem !important;
+}
+
+/* EV Finder, Popular EVs aur Compare cards ke beech ka gap */
+#popular .bleed,
+#compare .bleed {
+  gap: 0.75rem !important;
+  padding-bottom: 0.5rem !important;
+}
+
+#popular .mb-5,
+#compare .mb-5 {
+  margin-bottom: 0.75rem !important;
+}
+
+/* Footer ke upar ka extra gap kam karein */
+footer#contact {
+  margin-top: 1rem !important;
+}
+/* Keep horizontal scrollers aligned inside container with subtle peek */
+.bleed {
+  margin-right: 0 !important;
+  padding-right: 0 !important;
+}
