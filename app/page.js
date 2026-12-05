@@ -19,8 +19,19 @@ const fmt = (d) => {
 };
 const short = (d) => fmt(d).replace("Posted on: ", "");
 const api = async (url, opt = {}, pw) => {
-  const r = await fetch(url, { ...opt, headers: { "Content-Type": "application/json", ...(pw ? { "x-admin-password": pw } : {}) } });
-  const j = await r.json(); if (!r.ok) throw new Error(j.error || "Request failed"); return j;
+  const r = await fetch(url, {
+    ...opt,
+    headers: { "Content-Type": "application/json", ...(pw ? { "x-admin-password": pw } : {}) },
+  });
+  const text = await r.text();
+  let j = {};
+  try {
+    j = text ? JSON.parse(text) : {};
+  } catch {
+    throw new Error(`Invalid response from ${url} (HTTP ${r.status})`);
+  }
+  if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`);
+  return j;
 };
 const post = (url, body, pw) => api(url, { method: "POST", body: JSON.stringify(body) }, pw);
 const Img = ({ src, className, alt = "" }) => src ? <img src={src} alt={alt} className={className} loading="lazy" /> : <div className={className + " bg-gradient-to-br from-panel to-[#2a1250]"} />;
