@@ -409,7 +409,7 @@ function HeroNewsBoard({ news = [] }) {
   );
 }
 
-/* ---------------- Featured Highlights (Title + Headline on Card, Popup with Video & Publish Date) ---------------- */
+/* ---------------- Featured Highlights (Title + Headline on Card, Reels-Style 9:16 Video Popup) ---------------- */
 function extractVideoFrame(src) {
   return new Promise((resolve) => {
     if (!src || typeof document === "undefined") return resolve("");
@@ -558,7 +558,6 @@ function HighlightCard({ item, onOpen }) {
 
 function PopupMediaPlayer({ item, thumb }) {
   const src = item.media || item.url || "";
-  const [ratio, setRatio] = useState(null);
 
   const ytMatch = String(src).match(
     /(?:youtu\.be\/|youtube\.com\/(?:watch\?.*v=|embed\/|v\/|shorts\/))([A-Za-z0-9_-]{6,})/
@@ -566,10 +565,10 @@ function PopupMediaPlayer({ item, thumb }) {
 
   if (ytMatch?.[1]) {
     return (
-      <div className="mx-auto aspect-video w-full max-w-xl overflow-hidden rounded-xl bg-black">
+      <div className="relative h-full w-full bg-black">
         <iframe
-          className="h-full w-full"
-          src={`https://www.youtube-nocookie.com/embed/${ytMatch[1]}?autoplay=1&rel=0`}
+          className="h-full w-full border-0"
+          src={`https://www.youtube-nocookie.com/embed/${ytMatch[1]}?autoplay=1&rel=0&modestbranding=1`}
           title={item.title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
@@ -579,38 +578,24 @@ function PopupMediaPlayer({ item, thumb }) {
   }
 
   if (isVideoItem(item) && src) {
-    const isPortrait = ratio && ratio < 1;
     return (
-      <div
-        className={`mx-auto overflow-hidden rounded-xl ${
-          isPortrait ? "max-w-[340px]" : "w-full max-w-xl"
-        }`}
-      >
-        <video
-          src={src}
-          poster={thumb || undefined}
-          controls
-          autoPlay
-          playsInline
-          onLoadedMetadata={(e) => {
-            const vw = e.currentTarget.videoWidth;
-            const vh = e.currentTarget.videoHeight;
-            if (vw && vh) setRatio(vw / vh);
-          }}
-          className="block max-h-[65vh] w-full object-contain"
-        />
-      </div>
+      <video
+        src={src}
+        poster={thumb || undefined}
+        controls
+        autoPlay
+        playsInline
+        className="h-full w-full bg-black object-cover"
+      />
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl overflow-hidden rounded-xl">
-      <img
-        src={thumb || src}
-        alt={item.title}
-        className="block max-h-[65vh] w-full object-contain"
-      />
-    </div>
+    <img
+      src={thumb || src}
+      alt={item.title}
+      className="h-full w-full bg-black object-contain"
+    />
   );
 }
 
@@ -646,7 +631,7 @@ function FeaturedHighlightsSection({ features = [], fmt }) {
 
       {selected && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm"
           onClick={() => setSelected(null)}
         >
           <div
@@ -654,41 +639,39 @@ function FeaturedHighlightsSection({ features = [], fmt }) {
             aria-modal="true"
             aria-label={selected.title}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#36275f] bg-panel p-5 shadow-2xl"
+            className="relative aspect-[9/16] h-[88vh] max-h-[760px] w-auto max-w-[94vw] overflow-hidden rounded-2xl bg-black shadow-2xl"
           >
-            <div className="mb-3 flex items-start justify-between gap-3">
-              <div>
-                {selected.badge && (
-                  <span className="rounded bg-hexa/15 px-2 py-0.5 text-xs font-semibold text-hexa">
-                    {selected.badge}
-                  </span>
-                )}
-                <h3 className="mt-1.5 font-display text-2xl font-bold text-white">
-                  {selected.title}
-                </h3>
-                {selected.createdAt && (
-                  <p className="mt-1 text-xs font-medium text-volt">
-                    {fmt ? fmt(selected.createdAt) : new Date(selected.createdAt).toLocaleString()}
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                aria-label="Close popup"
-                className="rounded-lg border border-[#36275f] p-1.5 text-slate-300 hover:border-volt hover:text-volt"
-              >
-                <X size={18} />
-              </button>
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              aria-label="Close popup"
+              className="absolute right-3 top-3 z-20 grid h-9 w-9 place-items-center rounded-full bg-black/65 text-white backdrop-blur hover:bg-volt hover:text-black"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-black/80 via-black/40 to-transparent p-3.5 pr-14 text-white">
+              {selected.badge && (
+                <span className="inline-block rounded bg-volt px-2 py-0.5 text-[10px] font-bold text-black">
+                  {selected.badge}
+                </span>
+              )}
+              <h3 className="mt-1 line-clamp-1 font-display text-sm font-bold text-white">
+                {selected.title}
+              </h3>
+              {selected.description && (
+                <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-200">
+                  {selected.description}
+                </p>
+              )}
+              {selected.createdAt && (
+                <p className="mt-0.5 text-[11px] font-medium text-volt">
+                  {fmt ? fmt(selected.createdAt) : new Date(selected.createdAt).toLocaleString()}
+                </p>
+              )}
             </div>
 
             <PopupMediaPlayer item={selected} thumb={selected._thumb} />
-
-            {selected.description && (
-              <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-slate-300">
-                {selected.description}
-              </p>
-            )}
           </div>
         </div>
       )}
