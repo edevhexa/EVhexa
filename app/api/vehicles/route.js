@@ -29,8 +29,13 @@ export async function GET() {
     await db();
     let list = await Vehicle.find().sort({ createdAt: 1 }).lean();
     if (!list.length) {
-      await Vehicle.insertMany(DEFAULT_POPULAR_EVS);
-      list = await Vehicle.find().sort({ createdAt: 1 }).lean();
+      try {
+        await Vehicle.insertMany(DEFAULT_POPULAR_EVS);
+        list = await Vehicle.find().sort({ createdAt: 1 }).lean();
+      } catch {
+        // Agar DB write permission restricted ho toh bhi default list dikhayein (500 crash na ho)
+        return NextResponse.json(DEFAULT_POPULAR_EVS);
+      }
     }
     return NextResponse.json(list);
   } catch (err) {
@@ -59,7 +64,10 @@ export async function POST(req) {
     });
     return NextResponse.json(created, { status: 201 });
   } catch (err) {
-    return NextResponse.json({ error: err.message || "Failed to save EV" }, { status: 500 });
+    const msg = /missing permissions|actions=\["create"\]/i.test(err.message)
+      ? "MongoDB Atlas user ko Write (readWrite) permission nahi hai. Atlas -> Database Access mein user role ko 'Read and write to any database' karein."
+      : err.message || "Failed to save EV";
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
 
