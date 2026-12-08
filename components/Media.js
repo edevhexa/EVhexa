@@ -9,21 +9,47 @@ let current = null; // { key, pause }
 const claim = (key, pause) => { if (current && current.key !== key) current.pause(); current = { key, pause }; };
 const release = (key) => { if (current && current.key === key) current = null; };
 
-// The box always follows the media's own ratio (9:16 reels stay 9:16, 16:9 stays 16:9).
-function Frame({ ratio, children }) {
-  return <div className="relative w-full overflow-hidden bg-black/10" style={{ aspectRatio: ratio || 16 / 9, maxHeight: "340px" }}>{children}</div>;
+// Reels / Vertical mode ke liye 9:16 full frame, warna media ke ratio ke hisaab se
+function Frame({ ratio, reel = false, children }) {
+  const effectiveRatio = reel ? 9 / 16 : ratio || 16 / 9;
+  const isVertical = effectiveRatio < 1;
+
+  return (
+    <div
+      className={`relative overflow-hidden bg-black ${
+        reel
+          ? "mx-auto h-[82vh] max-h-[720px] w-auto aspect-[9/16] rounded-2xl"
+          : isVertical
+          ? "mx-auto w-full max-w-[340px] aspect-[9/16]"
+          : "w-full"
+      }`}
+      style={!reel && !isVertical ? { aspectRatio: effectiveRatio, maxHeight: "340px" } : undefined}
+    >
+      {children}
+    </div>
+  );
 }
 
-function FileVideo({ src, onRatio }) {
+function FileVideo({ src, reel, onRatio }) {
   const ref = useRef(null);
   useEffect(() => { const v = ref.current; return () => release(v); }, []);
-  return <video ref={ref} className="absolute inset-0 h-full w-full bg-black object-contain" src={src} controls playsInline preload="metadata"
-    onLoadedMetadata={(e) => onRatio(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
-    onPlay={(e) => { const v = e.currentTarget; claim(v, () => v.pause()); }}
-    onEnded={(e) => release(e.currentTarget)} />;
+  return (
+    <video
+      ref={ref}
+      className={`absolute inset-0 h-full w-full bg-black ${reel ? "object-cover" : "object-contain"}`}
+      src={src}
+      controls
+      autoPlay={reel}
+      playsInline
+      preload="metadata"
+      onLoadedMetadata={(e) => onRatio(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
+      onPlay={(e) => { const v = e.currentTarget; claim(v, () => v.pause()); }}
+      onEnded={(e) => release(e.currentTarget)}
+    />
+  );
 }
 
-function YouTube({ id, alt }) {
+function YouTube({ id, alt, autoplay = false }) {
   const ref = useRef(null);
   useEffect(() => {
     const f = ref.current;
@@ -38,16 +64,58 @@ function YouTube({ id, alt }) {
     f.addEventListener("load", listen); window.addEventListener("message", onMsg);
     return () => { f.removeEventListener("load", listen); window.removeEventListener("message", onMsg); release(f); };
   }, []);
-  return <iframe ref={ref} className="absolute inset-0 h-full w-full" src={`https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&rel=0`} title={alt} allowFullScreen loading="lazy" />;
+  return (
+    <iframe
+      ref={ref}
+      className="absolute inset-0 h-full w-full border-0"
+      src={`https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&rel=0&modestbranding=1${autoplay ? "&autoplay=1" : ""}`}
+      title={alt}
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+      allowFullScreen
+      loading="lazy"
+    />
+  );
 }
 
-export default function Media({ src, type, alt = "", w, h, onMeta }) {
+export default function Media({ src, type, alt = "", w, h, reel = false, onMeta }) {
   const [r, setR] = useState(w && h ? w / h : null);
   useEffect(() => { setR(w && h ? w / h : null); }, [w, h, src]);
   const onRatio = (W, H) => { if (W && H) { setR(W / H); onMeta?.(W, H); } };
-  if (!src) return <Frame ratio={16 / 9}><div className="absolute inset-0 bg-gradient-to-br from-panel to-[#2a1250]" /></Frame>;
+
+  if (!src) {
+    return (
+      <Frame ratio={16 / 9} reel={reel}>
+        <div className="absolute inset-0 bg-gradient-to-br from-panel to-[#2a1250]" />
+      </Frame>
+    );
+  }
+
   const y = ytId(src);
-  if (y) return <Frame ratio={isShort(src) ? 9 / 16 : 16 / 9}><YouTube id={y} alt={alt} /></Frame>;
-  if (type === "video" || /\.(mp4|webm|ogg|mov)(\?|$)/i.test(src)) return <Frame ratio={r}><FileVideo src={src} onRatio={onRatio} /></Frame>;
-  return <Frame ratio={r}><img src={src} alt={alt} className="absolute inset-0 h-full w-full object-cover" loading="lazy" onLoad={(e) => onRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} /></Frame>;
+  if (y) {
+    return (
+      <Frame ratio={reel || isShort(src) ? 9 / 16 : 16 / 9} reel={reel}>
+        <YouTube id={y} alt={alt} autoplay={reel} />
+      </Frame>
+    );
+  }
+
+  if (type === "video" || /\.(mp4|webm|ogg|mov)(\?|$)/i.test(src)) {
+    return (
+      <Frame ratio={r} reel={reel}>
+        <FileVideo src={src} reel={reel} onRatio={onRatio} />
+      </Frame>
+    );
+  }
+
+  return (
+    <Frame ratio={r} reel={reel}>
+      <img
+        src={src}
+        alt={alt}
+        className="absolute inset-0 h-full w-full object-cover"
+        loading="lazy"
+        onLoad={(e) => onRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
+      />
+    </Frame>
+  );
 }
