@@ -36,52 +36,98 @@ const api = async (url, opt = {}, pw) => {
 const post = (url, body, pw) => api(url, { method: "POST", body: JSON.stringify(body) }, pw);
 const fmtSize = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB");
 
-function MediaPick({ obj, set, setNote, field, label, onBusy, pw }) {
+function MediaPick({ obj, set, setNote, field, label, onBusy, pw, folder = "ev-hexa" }) {
   const isMedia = field === "media";
   const LIMIT = isMedia ? 100 * 1048576 : 10 * 1048576;
+  const SERVER_LIMIT = 4 * 1048576;
   const [up, setUp] = useState(null);
+  const [attached, setAttached] = useState(false);
   const xhr = useRef(null);
   const input = useRef(null);
 
   const pick = async (file) => {
     if (!file) return;
-    if (!(isMedia ? /^(image|video)\//.test(file.type) : /^image\//.test(file.type))) return setNote("Unsupported file type.");
-    if (file.size > LIMIT) return setNote(`File is too large (max ${isMedia ? "100 MB" : "10 MB"}).`);
+    if (!(isMedia ? /^(image|video)\//.test(file.type) : /^image\//.test(file.type))) {
+      return setNote("Error: Unsupported file type. Please select an image.");
+    }
+    if (file.size > LIMIT) {
+      return setNote(`Error: File is too large (max ${isMedia ? "100 MB" : "10 MB"}).`);
+    }
     onBusy(true);
+    setAttached(false);
     setUp({ name: file.name, size: file.size, pct: 0, stage: "Uploading" });
     try {
-      const sig = await api("/api/upload", { method: "POST" }, pw);
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("api_key", sig.key);
-      fd.append("timestamp", sig.timestamp);
-      fd.append("signature", sig.signature);
-      fd.append("folder", sig.folder);
-      const res = await new Promise((resolve, reject) => {
-        const x = new XMLHttpRequest();
-        xhr.current = x;
-        x.open("POST", `https://api.cloudinary.com/v1_1/${sig.cloud}/auto/upload`);
-        x.upload.onprogress = (e) => {
-          if (e.lengthComputable) setUp((u) => ({ ...u, pct: Math.min(99, Math.round((e.loaded / e.total) * 100)) }));
-        };
-        x.upload.onload = () => setUp((u) => ({ ...u, pct: 100, stage: "Processing" }));
-        x.onload = () => {
-          let j = {};
-          try { j = JSON.parse(x.responseText); } catch {}
-          x.status >= 200 && x.status < 300 ? resolve(j) : reject(new Error(j.error?.message || "Upload failed"));
-        };
-        x.onerror = () => reject(new Error("Network error during upload"));
-        x.onabort = () => reject(new Error("Upload cancelled"));
-        x.send(fd);
-      });
+      let res;
+      // Direct server-side Cloudinary upload for images / files <= 4 MB
+      // (auto-cleans env vars & avoids client signature/folder permission issues)
+      if (!isMedia || file.size <= SERVER_LIMIT) {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("folder", folder);
+        res = await new Promise((resolve, reject) => {
+          const x = new XMLHttpRequest();
+          xhr.current = x;
+          x.open("POST", "/api/upload");
+          if (pw) x.setRequestHeader("x-admin-password", pw);
+          x.upload.onprogress = (e) => {
+            if (e.lengthComputable) {
+              setUp((u) => ({ ...u, pct: Math.min(95, Math.round((e.loaded / e.total) * 100)) }));
+            }
+          };
+          x.upload.onload = () => setUp((u) => ({ ...u, pct: 100, stage: "Processing" }));
+          x.onload = () => {
+            let j = {};
+            try { j = JSON.parse(x.responseText); } catch {}
+            if (x.status >= 200 && x.status < 300 && (j.secure_url || j.url)) {
+              resolve(j);
+            } else {
+              reject(new Error(j.error || `Upload failed (${x.status})`));
+            }
+          };
+          x.onerror = () => reject(new Error("Network error during upload"));
+          x.onabort = () => reject(new Error("Upload cancelled"));
+          x.send(fd);
+        });
+      } else {
+        // Large videos (> 4 MB) use signed direct-to-Cloudinary upload
+        const sig = await api("/api/upload", { method: "POST" }, pw);
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("api_key", sig.key);
+        fd.append("timestamp", sig.timestamp);
+        fd.append("signature", sig.signature);
+        fd.append("folder", sig.folder);
+        res = await new Promise((resolve, reject) => {
+          const x = new XMLHttpRequest();
+          xhr.current = x;
+          x.open("POST", `https://api.cloudinary.com/v1_1/${sig.cloud}/auto/upload`);
+          x.upload.onprogress = (e) => {
+            if (e.lengthComputable) setUp((u) => ({ ...u, pct: Math.min(99, Math.round((e.loaded / e.total) * 100)) }));
+          };
+          x.upload.onload = () => setUp((u) => ({ ...u, pct: 100, stage: "Processing" }));
+          x.onload = () => {
+            let j = {};
+            try { j = JSON.parse(x.responseText); } catch {}
+            x.status >= 200 && x.status < 300 ? resolve(j) : reject(new Error(j.error?.message || "Upload failed"));
+          };
+          x.onerror = () => reject(new Error("Network error during upload"));
+          x.onabort = () => reject(new Error("Upload cancelled"));
+          x.send(fd);
+        });
+      }
+
+      const finalUrl = res.secure_url || res.url || "";
+      if (!finalUrl) throw new Error("Cloudinary did not return an image URL.");
+
       set((o) => ({
         ...o,
-        [field]: res.secure_url,
+        [field]: finalUrl,
         ...(isMedia ? { mediaType: res.resource_type === "video" ? "video" : "image", mediaW: res.width || 0, mediaH: res.height || 0 } : {}),
       }));
-      setNote("Upload complete.");
+      setAttached(true);
+      setNote("Image uploaded to Cloudinary & URL auto-attached.");
     } catch (e) {
-      setNote(e.message);
+      setNote(`Error: ${e.message}`);
     } finally {
       xhr.current = null;
       setUp(null);
@@ -97,13 +143,30 @@ function MediaPick({ obj, set, setNote, field, label, onBusy, pw }) {
         placeholder={label}
         value={obj[field] || ""}
         disabled={!!up}
-        onChange={(e) => set({ ...obj, [field]: e.target.value })}
+        onChange={(e) => {
+          setAttached(false);
+          set((o) => ({ ...o, [field]: e.target.value }));
+        }}
       />
-      <input ref={input} type="file" disabled={!!up} accept={isMedia ? "image/*,video/*" : "image/*"} className="mt-2 text-sm" onChange={(e) => pick(e.target.files[0])} />
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <input
+          ref={input}
+          type="file"
+          disabled={!!up}
+          accept={isMedia ? "image/*,video/*" : "image/*"}
+          className="text-sm"
+          onChange={(e) => pick(e.target.files?.[0])}
+        />
+        {attached && obj[field] && !up && (
+          <span className="rounded-full bg-[#16a34a]/15 px-2.5 py-0.5 text-xs font-semibold text-[#16a34a]">
+            Cloudinary URL attached ✓
+          </span>
+        )}
+      </div>
       {up && (
         <div className="mt-2 rounded-lg border border-[#251a45] p-3 text-sm">
           <div className="flex justify-between"><span>{up.name}</span><span>{fmtSize(up.size)}</span></div>
-          <p className="mt-1 font-semibold">{up.stage === "Processing" ? "Processing… 100%" : `Uploading… ${up.pct}%`}</p>
+          <p className="mt-1 font-semibold">{up.stage === "Processing" ? "Attaching Cloudinary URL… 100%" : `Uploading to Cloudinary… ${up.pct}%`}</p>
         </div>
       )}
       {!up && obj[field] && (
@@ -111,7 +174,16 @@ function MediaPick({ obj, set, setNote, field, label, onBusy, pw }) {
           <div className="w-36 overflow-hidden rounded-lg border border-[#251a45]">
             {isMedia ? <Media src={obj.media} type={obj.mediaType} w={obj.mediaW} h={obj.mediaH} /> : <img src={obj[field]} alt="" className="h-20 w-full object-cover" />}
           </div>
-          <button type="button" onClick={() => set({ ...obj, [field]: "" })} className="rounded border border-[#36275f] px-2 py-1 text-xs hover:border-volt">Remove</button>
+          <button
+            type="button"
+            onClick={() => {
+              setAttached(false);
+              set((o) => ({ ...o, [field]: "" }));
+            }}
+            className="rounded border border-[#36275f] px-2 py-1 text-xs hover:border-volt"
+          >
+            Remove
+          </button>
         </div>
       )}
     </div>
@@ -270,7 +342,17 @@ export default function AdminDashboardPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pt-6">
-        {note && <p className="mb-4 rounded-lg border border-[#16a34a]/40 bg-[#16a34a]/10 px-4 py-2 text-sm font-medium text-[#16a34a]">{note}</p>}
+        {note && (
+          <p
+            className={`mb-4 rounded-lg border px-4 py-2 text-sm font-medium ${
+              /^error:|failed|forbidden|missing permissions|unauthorized|prodenv:/i.test(note)
+                ? "border-red-500/40 bg-red-500/10 text-red-500"
+                : "border-[#16a34a]/40 bg-[#16a34a]/10 text-[#16a34a]"
+            }`}
+          >
+            {note}
+          </p>
+        )}
 
         {/* 1. NEWS */}
         {tab === "news" && (
@@ -322,28 +404,52 @@ export default function AdminDashboardPage() {
                 e.preventDefault();
                 setBusy(true);
                 try {
-                  const payload = { ...vh, price: Number(vh.price), speed: Number(vh.speed), range: Number(vh.range) };
+                  const payload = {
+                    brand: String(vh.brand || "").trim(),
+                    model: String(vh.model || "").trim(),
+                    price: Number(vh.price) || 0,
+                    speed: Number(vh.speed) || 0,
+                    range: Number(vh.range) || 0,
+                    badge: String(vh.badge || "").trim(),
+                    photo: String(vh.photo || "").trim(),
+                  };
                   if (editV) await api("/api/vehicles", { method: "PUT", body: JSON.stringify({ _id: editV, ...payload }) }, pw);
                   else await post("/api/vehicles", payload, pw);
-                  setVh(E_VEH); setEditV(null); setNote("Popular EV saved."); await loadAll();
-                } catch (err) { setNote(err.message); } finally { setBusy(false); }
+                  setVh(E_VEH);
+                  setEditV(null);
+                  setNote("Popular EV saved to MongoDB.");
+                  await loadAll();
+                } catch (err) {
+                  setNote(`Error: ${err.message}`);
+                } finally {
+                  setBusy(false);
+                }
               }}
               className="space-y-3 rounded-xl border border-[#251a45] bg-panel p-5"
             >
               <h2 className="font-display text-2xl font-bold">{editV ? "Edit Popular EV" : "Add New Popular EV"}</h2>
               <div className="grid grid-cols-2 gap-2">
-                <input className="inp" placeholder="Brand (e.g. Tata)" value={vh.brand} onChange={(e) => setVh({ ...vh, brand: e.target.value })} required />
-                <input className="inp" placeholder="Model (e.g. Nexon EV)" value={vh.model} onChange={(e) => setVh({ ...vh, model: e.target.value })} required />
+                <input className="inp" placeholder="Brand (e.g. Tata)" value={vh.brand} onChange={(e) => setVh((o) => ({ ...o, brand: e.target.value }))} required />
+                <input className="inp" placeholder="Model (e.g. Nexon EV)" value={vh.model} onChange={(e) => setVh((o) => ({ ...o, model: e.target.value }))} required />
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <input type="number" step="0.01" className="inp" placeholder="Price (Lakh)" value={vh.price} onChange={(e) => setVh({ ...vh, price: e.target.value })} required />
-                <input type="number" className="inp" placeholder="Top Speed (km/h)" value={vh.speed} onChange={(e) => setVh({ ...vh, speed: e.target.value })} required />
-                <input type="number" className="inp" placeholder="Range (km)" value={vh.range} onChange={(e) => setVh({ ...vh, range: e.target.value })} required />
+                <input type="number" step="0.01" className="inp" placeholder="Price (Lakh)" value={vh.price} onChange={(e) => setVh((o) => ({ ...o, price: e.target.value }))} required />
+                <input type="number" className="inp" placeholder="Top Speed (km/h)" value={vh.speed} onChange={(e) => setVh((o) => ({ ...o, speed: e.target.value }))} required />
+                <input type="number" className="inp" placeholder="Range (km)" value={vh.range} onChange={(e) => setVh((o) => ({ ...o, range: e.target.value }))} required />
               </div>
-              <input className="inp" placeholder="Badge (optional, e.g. Bestseller)" value={vh.badge} onChange={(e) => setVh({ ...vh, badge: e.target.value })} />
-              <MediaPick obj={vh} set={setVh} pw={pw} setNote={setNote} onBusy={setBusy} field="photo" label="EV Photo URL or Upload Photo" />
+              <input className="inp" placeholder="Badge (optional, e.g. Bestseller)" value={vh.badge} onChange={(e) => setVh((o) => ({ ...o, badge: e.target.value }))} />
+              <MediaPick
+                obj={vh}
+                set={setVh}
+                pw={pw}
+                setNote={setNote}
+                onBusy={setBusy}
+                field="photo"
+                folder="ev-hexa/vehicles"
+                label="EV Photo URL (auto-filled after upload)"
+              />
               <div className="flex gap-2">
-                <button disabled={busy} className="btn">{editV ? "Update EV" : "Add Popular EV"}</button>
+                <button disabled={busy} className="btn">{busy ? "Please wait…" : editV ? "Update EV" : "Add Popular EV"}</button>
                 {editV && <button type="button" onClick={() => { setEditV(null); setVh(E_VEH); }} className="rounded-lg border border-[#36275f] px-4">Cancel</button>}
               </div>
             </form>
@@ -351,11 +457,16 @@ export default function AdminDashboardPage() {
               <h3 className="font-display text-xl font-bold">Manage Popular EVs ({vehicles.length})</h3>
               <ul className="mt-3 space-y-2">
                 {vehicles.map((v) => (
-                  <li key={v._id} className="flex items-center justify-between gap-2 rounded-lg border border-[#251a45] bg-panel p-3">
-                    <span className="truncate text-sm font-medium">{v.brand} {v.model} · ₹{v.price}L · {v.range} km</span>
+                  <li key={v._id || `${v.brand}-${v.model}`} className="flex items-center justify-between gap-2 rounded-lg border border-[#251a45] bg-panel p-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {v.photo ? (
+                        <img src={v.photo} alt={v.model} className="h-9 w-12 shrink-0 rounded object-cover border border-[#251a45]" />
+                      ) : null}
+                      <span className="truncate text-sm font-medium">{v.brand} {v.model} · ₹{v.price}L · {v.range} km</span>
+                    </div>
                     <span className="flex shrink-0 gap-2">
                       <button type="button" onClick={() => { setEditV(v._id); setVh({ brand: v.brand, model: v.model, price: v.price, speed: v.speed, range: v.range, badge: v.badge || "", photo: v.photo || "" }); }} className="rounded border border-[#36275f] px-2.5 py-1 text-xs hover:border-volt">Edit</button>
-                      <button type="button" onClick={async () => { if (confirm(`Delete ${v.brand} ${v.model}?`)) { await api(`/api/vehicles?id=${v._id}`, { method: "DELETE" }, pw); await loadAll(); } }} className="rounded border border-red-500/40 px-2.5 py-1 text-xs text-red-400">Delete</button>
+                      <button type="button" onClick={async () => { if (confirm(`Delete ${v.brand} ${v.model}?`)) { try { await api(`/api/vehicles?id=${v._id}`, { method: "DELETE" }, pw); setNote("Popular EV deleted."); await loadAll(); } catch (err) { setNote(`Error: ${err.message}`); } } }} className="rounded border border-red-500/40 px-2.5 py-1 text-xs text-red-400">Delete</button>
                     </span>
                   </li>
                 ))}
@@ -414,21 +525,44 @@ export default function AdminDashboardPage() {
                 e.preventDefault();
                 setBusy(true);
                 try {
-                  if (editA) await api(`/api/articles/${editA}`, { method: "PUT", body: JSON.stringify(ar) }, pw);
-                  else await post("/api/articles", ar, pw);
-                  setAr(E_ART); setEditA(null); setNote("Article saved."); await loadAll();
-                } catch (err) { setNote(err.message); } finally { setBusy(false); }
+                  const payload = {
+                    title: String(ar.title || "").trim(),
+                    author: String(ar.author || "").trim(),
+                    content: String(ar.content || "").trim(),
+                    metaDescription: String(ar.metaDescription || "").trim(),
+                    image: String(ar.image || "").trim(),
+                  };
+                  if (editA) await api(`/api/articles/${editA}`, { method: "PUT", body: JSON.stringify(payload) }, pw);
+                  else await post("/api/articles", payload, pw);
+                  setAr(E_ART);
+                  setEditA(null);
+                  setNote("Article saved to MongoDB.");
+                  await loadAll();
+                } catch (err) {
+                  setNote(`Error: ${err.message}`);
+                } finally {
+                  setBusy(false);
+                }
               }}
               className="space-y-3 rounded-xl border border-[#251a45] bg-panel p-5"
             >
               <h2 className="font-display text-2xl font-bold">{editA ? "Edit Article" : "Publish New Article"}</h2>
-              <input className="inp" placeholder="Article title" value={ar.title} onChange={(e) => setAr({ ...ar, title: e.target.value })} required />
-              <input className="inp" placeholder="Author" value={ar.author} onChange={(e) => setAr({ ...ar, author: e.target.value })} required />
-              <textarea className="inp" rows={5} placeholder="Article content" value={ar.content} onChange={(e) => setAr({ ...ar, content: e.target.value })} required />
-              <input className="inp" placeholder="SEO meta description (optional)" value={ar.metaDescription} onChange={(e) => setAr({ ...ar, metaDescription: e.target.value })} />
-              <MediaPick obj={ar} set={setAr} pw={pw} setNote={setNote} onBusy={setBusy} field="image" label="Banner Image URL or Upload" />
+              <input className="inp" placeholder="Article title" value={ar.title} onChange={(e) => setAr((o) => ({ ...o, title: e.target.value }))} required />
+              <input className="inp" placeholder="Author" value={ar.author} onChange={(e) => setAr((o) => ({ ...o, author: e.target.value }))} required />
+              <textarea className="inp" rows={5} placeholder="Article content" value={ar.content} onChange={(e) => setAr((o) => ({ ...o, content: e.target.value }))} required />
+              <input className="inp" placeholder="SEO meta description (optional)" value={ar.metaDescription} onChange={(e) => setAr((o) => ({ ...o, metaDescription: e.target.value }))} />
+              <MediaPick
+                obj={ar}
+                set={setAr}
+                pw={pw}
+                setNote={setNote}
+                onBusy={setBusy}
+                field="image"
+                folder="ev-hexa/articles"
+                label="Banner Image URL (auto-filled after upload)"
+              />
               <div className="flex gap-2">
-                <button disabled={busy} className="btn">{editA ? "Update Article" : "Publish Article"}</button>
+                <button disabled={busy} className="btn">{busy ? "Please wait…" : editA ? "Update Article" : "Publish Article"}</button>
                 {editA && <button type="button" onClick={() => { setEditA(null); setAr(E_ART); }} className="rounded-lg border border-[#36275f] px-4">Cancel</button>}
               </div>
             </form>
@@ -436,11 +570,16 @@ export default function AdminDashboardPage() {
               <h3 className="font-display text-xl font-bold">Published Articles ({articles.length})</h3>
               <ul className="mt-3 space-y-2">
                 {articles.map((a) => (
-                  <li key={a._id} className="flex items-center justify-between gap-2 rounded-lg border border-[#251a45] bg-panel p-3">
-                    <span className="truncate text-sm font-medium">{a.title}</span>
+                  <li key={a._id || a.slug} className="flex items-center justify-between gap-2 rounded-lg border border-[#251a45] bg-panel p-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {a.image ? (
+                        <img src={a.image} alt={a.title} className="h-9 w-12 shrink-0 rounded object-cover border border-[#251a45]" />
+                      ) : null}
+                      <span className="truncate text-sm font-medium">{a.title}</span>
+                    </div>
                     <span className="flex shrink-0 gap-2">
                       <button type="button" onClick={() => { setEditA(a._id); setAr({ title: a.title, author: a.author, image: a.image || "", content: a.content, metaDescription: a.metaDescription || "" }); }} className="rounded border border-[#36275f] px-2.5 py-1 text-xs hover:border-volt">Edit</button>
-                      <button type="button" onClick={async () => { if (confirm("Delete this article?")) { await api(`/api/articles/${a._id}`, { method: "DELETE" }, pw); await loadAll(); } }} className="rounded border border-red-500/40 px-2.5 py-1 text-xs text-red-400">Delete</button>
+                      <button type="button" onClick={async () => { if (confirm("Delete this article?")) { try { await api(`/api/articles/${a._id}`, { method: "DELETE" }, pw); setNote("Article deleted."); await loadAll(); } catch (err) { setNote(`Error: ${err.message}`); } } }} className="rounded border border-red-500/40 px-2.5 py-1 text-xs text-red-400">Delete</button>
                     </span>
                   </li>
                 ))}

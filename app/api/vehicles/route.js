@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { db, isAdmin } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 const DEFAULT_POPULAR_EVS = [
   { brand: "TATA", model: "Tiago EV", price: 7.99, speed: 120, range: 315, badge: "Popular", photo: "" },
   { brand: "TATA", model: "Punch EV", price: 9.99, speed: 140, range: 421, badge: "Popular", photo: "" },
@@ -33,7 +35,6 @@ export async function GET() {
         await Vehicle.insertMany(DEFAULT_POPULAR_EVS);
         list = await Vehicle.find().sort({ createdAt: 1 }).lean();
       } catch {
-        // Agar DB write permission restricted ho toh bhi default list dikhayein (500 crash na ho)
         return NextResponse.json(DEFAULT_POPULAR_EVS);
       }
     }
@@ -64,10 +65,7 @@ export async function POST(req) {
     });
     return NextResponse.json(created, { status: 201 });
   } catch (err) {
-    const msg = /missing permissions|actions=\["create"\]/i.test(err.message)
-      ? "MongoDB Atlas user ko Write (readWrite) permission nahi hai. Atlas -> Database Access mein user role ko 'Read and write to any database' karein."
-      : err.message || "Failed to save EV";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return NextResponse.json({ error: err.message || "Failed to save EV" }, { status: 500 });
   }
 }
 
@@ -82,16 +80,19 @@ export async function PUT(req) {
     if (!_id) {
       return NextResponse.json({ error: "Vehicle ID is required" }, { status: 400 });
     }
-    const updated = await Vehicle.findByIdAndUpdate(
-      _id,
-      {
-        ...rest,
-        ...(rest.price !== undefined ? { price: Number(rest.price) || 0 } : {}),
-        ...(rest.speed !== undefined ? { speed: Number(rest.speed) || 0 } : {}),
-        ...(rest.range !== undefined ? { range: Number(rest.range) || 0 } : {}),
-      },
-      { new: true }
-    ).lean();
+    if (!mongoose.Types.ObjectId.isValid(_id)) {
+      return NextResponse.json({ error: "Invalid Vehicle ID" }, { status: 400 });
+    }
+    const updateDoc = {
+      ...(rest.brand !== undefined ? { brand: String(rest.brand).trim() } : {}),
+      ...(rest.model !== undefined ? { model: String(rest.model).trim() } : {}),
+      ...(rest.price !== undefined ? { price: Number(rest.price) || 0 } : {}),
+      ...(rest.speed !== undefined ? { speed: Number(rest.speed) || 0 } : {}),
+      ...(rest.range !== undefined ? { range: Number(rest.range) || 0 } : {}),
+      ...(rest.badge !== undefined ? { badge: String(rest.badge || "").trim() } : {}),
+      ...(rest.photo !== undefined ? { photo: String(rest.photo || "").trim() } : {}),
+    };
+    const updated = await Vehicle.findByIdAndUpdate(_id, updateDoc, { new: true }).lean();
     if (!updated) {
       return NextResponse.json({ error: "Vehicle not found" }, { status: 404 });
     }
