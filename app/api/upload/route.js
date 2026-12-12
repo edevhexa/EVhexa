@@ -1,44 +1,23 @@
 import { NextResponse } from "next/server";
-import { v2 as cloudinary } from "cloudinary";
+import crypto from "crypto";
 import { isAdmin } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 function cleanEnv(raw, keyName) {
   let v = String(raw || "").trim();
-  const prefix = new RegExp(`^${keyName}\s*=\s*`, "i");
-  v = v.replace(prefix, "").trim();
+  v = v.replace(new RegExp(`^${keyName}\\s*=\\s*`, "i"), "").trim();
   v = v.replace(/^["']|["']$/g, "").trim();
   return v.replace(/\s+/g, "");
 }
 
-function getCloudinaryConfig() {
-  const cloud_name = cleanEnv(process.env.CLOUDINARY_CLOUD_NAME, "CLOUDINARY_CLOUD_NAME");
-  const api_key = cleanEnv(process.env.CLOUDINARY_API_KEY, "CLOUDINARY_API_KEY");
-  const api_secret = cleanEnv(process.env.CLOUDINARY_API_SECRET, "CLOUDINARY_API_SECRET");
-  return { cloud_name, api_key, api_secret };
-}
-
-function uploadBufferToCloudinary(buffer, options) {
-  return new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(options, (err, result) => {
-      if (err) return reject(err);
-      resolve(result);
-    });
-    stream.end(buffer);
-  });
-}
-
-function formatCloudinaryError(err) {
-  const raw = err?.message || err?.error?.message || "Cloudinary upload failed";
-  if (/missing permissions|actions=\["create"\]|prodenv:/i.test(raw)) {
-    return (
-      "Cloudinary permission/key error: " +
-      raw +
-      " — Vercel Environment Variables mein CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY aur CLOUDINARY_API_SECRET same Cloudinary account se bina kisi space/tab ke daal kar Redeploy karein."
-    );
-  }
-  return raw;
+function signCloudinary(params, apiSecret) {
+  const sorted = Object.keys(params)
+    .filter((k) => params[k] !== undefined && params[k] !== "")
+    .sort()
+    .map((k) => `${k}=${params[k]}`)
+    .join("&");
+  return crypto.createHash("sha1").update(sorted + apiSecret).digest("hex");
 }
 
 // Supports BOTH:
@@ -50,73 +29,66 @@ export async function POST(req) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { cloud_name, api_key, api_secret } = getCloudinaryConfig();
-    if (!cloud_name || !api_key || !api_secret) {
+    const cloud = cleanEnv(process.env.CLOUDINARY_CLOUD_NAME, "CLOUDINARY_CLOUD_NAME");
+    const key = cleanEnv(process.env.CLOUDINARY_API_KEY, "CLOUDINARY_API_KEY");
+    const secret = cleanEnv(process.env.CLOUDINARY_API_SECRET, "CLOUDINARY_API_SECRET");
+
+    if (!cloud || !key || !secret) {
       return NextResponse.json(
-        { error: "Cloudinary credentials missing. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET." },
+        { error: "Cloudinary credentials missing on Vercel. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET." },
         { status: 500 }
       );
     }
 
-    cloudinary.config({ cloud_name, api_key, api_secret, secure: true });
-
     const contentType = req.headers.get("content-type") || "";
+    const timestamp = Math.round(Date.now() / 1000);
 
+    // 1) Direct image/file upload via multipart/form-data
     if (contentType.includes("multipart/form-data")) {
-      const formData = await req.formData();
-      const file = formData.get("file");
-      const rawFolder = String(formData.get("folder") || "ev-hexa").trim().replace(/[^a-zA-Z0-9/_-]/g, "");
-      const folder = rawFolder || "ev-hexa";
+      const incoming = await req.formData();
+      const file = incoming.get("file");
 
       if (!file || typeof file.arrayBuffer !== "function") {
         return NextResponse.json({ error: "No file received" }, { status: 400 });
       }
 
-      const arrayBuffer = await file.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
+      const signature = signCloudinary({ timestamp }, secret);
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("api_key", key);
+      fd.append("timestamp", String(timestamp));
+      fd.append("signature", signature);
 
-      let uploaded;
-      try {
-        uploaded = await uploadBufferToCloudinary(buffer, {
-          folder,
-          resource_type: "auto",
-          use_filename: true,
-          unique_filename: true,
-        });
-      } catch (firstErr) {
-        // Fallback once without folder in case Dynamic Folder mode / API key restricts folder creation
-        if (/missing permissions|actions=\["create"\]|folder/i.test(firstErr?.message || "")) {
-          uploaded = await uploadBufferToCloudinary(buffer, {
-            resource_type: "auto",
-            use_filename: true,
-            unique_filename: true,
-          });
-        } else {
-          throw firstErr;
-        }
+      const cldRes = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/auto/upload`, {
+        method: "POST",
+        body: fd,
+      });
+
+      const data = await cldRes.json().catch(() => ({}));
+
+      if (!cldRes.ok || !data.secure_url) {
+        const reason = data?.error?.message || `HTTP ${cldRes.status}`;
+        return NextResponse.json(
+          { error: `Cloudinary (${cloud} | key:${key.slice(0, 4)}***): ${reason}` },
+          { status: cldRes.status || 500 }
+        );
       }
 
       return NextResponse.json({
-        secure_url: uploaded.secure_url,
-        url: uploaded.secure_url,
-        public_id: uploaded.public_id,
-        resource_type: uploaded.resource_type,
-        width: uploaded.width || 0,
-        height: uploaded.height || 0,
+        secure_url: data.secure_url,
+        url: data.secure_url,
+        public_id: data.public_id,
+        resource_type: data.resource_type,
+        width: data.width || 0,
+        height: data.height || 0,
       });
     }
 
-    const timestamp = Math.round(Date.now() / 1000);
+    // 2) Signed params for large videos (> 4MB)
     const folder = "ev-hexa";
-    const signature = cloudinary.utils.api_sign_request({ folder, timestamp }, api_secret);
-    return NextResponse.json({
-      cloud: cloud_name,
-      key: api_key,
-      timestamp,
-      signature,
-      folder,
-    });
+    const signature = signCloudinary({ folder, timestamp }, secret);
+    return NextResponse.json({ cloud, key, timestamp, signature, folder });
   } catch (err) {
-    return NextResponse.json({ error: formatCloudinaryError(err) }, { status: 500 });
+    return NextResponse.json({ error: err.message || "Upload failed" }, { status: 500 });
   }
 }
