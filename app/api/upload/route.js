@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { isAdmin } from "@/lib/db";
 
@@ -20,9 +20,6 @@ function signCloudinary(params, apiSecret) {
   return crypto.createHash("sha1").update(sorted + apiSecret).digest("hex");
 }
 
-// Supports BOTH:
-// 1) multipart/form-data -> direct server-side upload to Cloudinary (returns secure_url automatically)
-// 2) JSON / empty POST   -> returns signed upload params for large files (videos > 4MB)
 export async function POST(req) {
   try {
     if (!isAdmin(req)) {
@@ -43,7 +40,6 @@ export async function POST(req) {
     const contentType = req.headers.get("content-type") || "";
     const timestamp = Math.round(Date.now() / 1000);
 
-    // 1) Direct image/file upload via multipart/form-data
     if (contentType.includes("multipart/form-data")) {
       const incoming = await req.formData();
       const file = incoming.get("file");
@@ -84,7 +80,6 @@ export async function POST(req) {
       });
     }
 
-    // 2) Signed params for large videos (> 4MB)
     const folder = "ev-hexa";
     const signature = signCloudinary({ folder, timestamp }, secret);
     return NextResponse.json({ cloud, key, timestamp, signature, folder });
