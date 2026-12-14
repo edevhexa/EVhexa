@@ -29,10 +29,11 @@ export async function POST(req) {
     const cloud = cleanEnv(process.env.CLOUDINARY_CLOUD_NAME, "CLOUDINARY_CLOUD_NAME");
     const key = cleanEnv(process.env.CLOUDINARY_API_KEY, "CLOUDINARY_API_KEY");
     const secret = cleanEnv(process.env.CLOUDINARY_API_SECRET, "CLOUDINARY_API_SECRET");
+    const preset = cleanEnv(process.env.CLOUDINARY_UPLOAD_PRESET, "CLOUDINARY_UPLOAD_PRESET") || "evhexa_unsigned";
 
-    if (!cloud || !key || !secret) {
+    if (!cloud) {
       return NextResponse.json(
-        { error: "Cloudinary credentials missing on Vercel. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET." },
+        { error: "CLOUDINARY_CLOUD_NAME missing on Vercel." },
         { status: 500 }
       );
     }
@@ -40,6 +41,7 @@ export async function POST(req) {
     const contentType = req.headers.get("content-type") || "";
     const timestamp = Math.round(Date.now() / 1000);
 
+    // 1) Direct upload via Unsigned Upload Preset (bypasses API key create restriction)
     if (contentType.includes("multipart/form-data")) {
       const incoming = await req.formData();
       const file = incoming.get("file");
@@ -48,12 +50,9 @@ export async function POST(req) {
         return NextResponse.json({ error: "No file received" }, { status: 400 });
       }
 
-      const signature = signCloudinary({ timestamp }, secret);
       const fd = new FormData();
       fd.append("file", file);
-      fd.append("api_key", key);
-      fd.append("timestamp", String(timestamp));
-      fd.append("signature", signature);
+      fd.append("upload_preset", preset);
 
       const cldRes = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/auto/upload`, {
         method: "POST",
@@ -65,7 +64,7 @@ export async function POST(req) {
       if (!cldRes.ok || !data.secure_url) {
         const reason = data?.error?.message || `HTTP ${cldRes.status}`;
         return NextResponse.json(
-          { error: `Cloudinary (${cloud} | key:${key.slice(0, 4)}***): ${reason}` },
+          { error: `Cloudinary (${cloud} | preset:${preset}): ${reason}` },
           { status: cldRes.status || 500 }
         );
       }
@@ -80,9 +79,10 @@ export async function POST(req) {
       });
     }
 
+    // 2) Params for large files (> 4MB)
     const folder = "ev-hexa";
-    const signature = signCloudinary({ folder, timestamp }, secret);
-    return NextResponse.json({ cloud, key, timestamp, signature, folder });
+    const signature = secret ? signCloudinary({ folder, timestamp }, secret) : "";
+    return NextResponse.json({ cloud, key, timestamp, signature, folder, upload_preset: preset });
   } catch (err) {
     return NextResponse.json({ error: err.message || "Upload failed" }, { status: 500 });
   }
