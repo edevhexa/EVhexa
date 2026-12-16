@@ -93,10 +93,7 @@ function MediaPick({ obj, set, setNote, field, label, onBusy, pw, folder = "ev-h
         const sig = await api("/api/upload", { method: "POST" }, pw);
         const fd = new FormData();
         fd.append("file", file);
-        fd.append("api_key", sig.key);
-        fd.append("timestamp", sig.timestamp);
-        fd.append("signature", sig.signature);
-        fd.append("folder", sig.folder);
+        fd.append("upload_preset", sig.upload_preset || "evhexa_unsigned");
         res = await new Promise((resolve, reject) => {
           const x = new XMLHttpRequest();
           xhr.current = x;
