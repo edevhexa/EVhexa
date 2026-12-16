@@ -86,7 +86,7 @@ export default function Home() {
                 <span>contact@evhexa.com</span>
               </a>
             </div>
-            <div className="hidden items-center gap-4 md:flex">
+            <div className="hidden items-center gap-2 md:flex">
               <div className="flex items-center gap-3">
                 <a href="https://www.instagram.com/evhexa.it/" target="_blank" rel="noreferrer" aria-label="Instagram" className="hover:text-volt"><Instagram size={14} /></a>
                 <a href="https://www.youtube.com/@EVHEXA" target="_blank" rel="noreferrer" aria-label="YouTube" className="hover:text-volt"><Youtube size={14} /></a>
@@ -134,7 +134,7 @@ export default function Home() {
 
         <FeaturedHighlightsSection features={features} fmt={fmt} />
 
-        <section id="articles" className="mx-auto max-w-6xl px-4 py-14">
+        <section id="articles" className="mx-auto max-w-6xl px-4 py-5">
           <h2 className="font-display text-3xl font-semibold">Latest articles</h2>
           {!articles.length && <p className="mt-4 text-slate-500">No articles published yet.</p>}
           <div className="mt-6 grid gap-0 sm:grid-cols-2 lg:grid-cols-3">
@@ -144,7 +144,7 @@ export default function Home() {
                 <div className="p-4"><h3 className="font-display text-xl font-semibold">{a.title}</h3>
                   <p className="mt-1 line-clamp-2 text-sm text-slate-400">{a.content}</p>
                   <p className="mt-3 text-xs text-slate-500">By {a.author} Â· {fmt(a.createdAt)}</p>
-                  <p className="mt-2 flex gap-4 text-xs text-slate-400"><span>ðŸ‘ {a.likes}</span><span>ðŸ‘Ž {a.dislikes}</span><span>ðŸ’¬ {a.comments.length}</span></p></div>
+                  <p className="mt-2 flex gap-2 text-xs text-slate-400"><span>ðŸ‘ {a.likes}</span><span>ðŸ‘Ž {a.dislikes}</span><span>ðŸ’¬ {a.comments.length}</span></p></div>
               </Link>))}
           </div>
         </section>
@@ -154,8 +154,8 @@ export default function Home() {
         <FaqSection />
       </main>
 
-      <footer id="contact" className="mt-10 border-t border-[#251a45] bg-panel">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-2">
+      <footer id="contact" className="mt-5 border-t border-[#251a45] bg-panel">
+        <div className="mx-auto grid max-w-6xl gap-2 px-4 py-5 md:grid-cols-2">
           <div>
             <div className="flex items-center gap-3">
               <div className="h-14 w-14 overflow-hidden rounded-full border-2 border-[#16a34a] p-[2px] ring-2 ring-[#22c55e]/60 shadow-[0_0_12px_rgba(22,163,74,0.35)]">
@@ -683,16 +683,16 @@ function ReviewSection({ reviews, onAdded }) {
   const [f, setF] = useState({ name: "", rating: 5, text: "" }); const [err, setErr] = useState("");
   const send = async (e) => { e.preventDefault(); try { onAdded(await post("/api/reviews", f)); setF({ name: "", rating: 5, text: "" }); setErr(""); } catch (x) { setErr(x.message); } };
   return (
-    <section id="reviews" className="mx-auto max-w-6xl px-4 py-14">
+    <section id="reviews" className="mx-auto max-w-6xl px-4 py-5">
       <h2 className="font-display text-3xl font-semibold">User reviews</h2>
-      <div className="mt-6 grid gap-8 lg:grid-cols-[360px_1fr]">
+      <div className="mt-6 grid gap-2 lg:grid-cols-[360px_1fr]">
         <form onSubmit={send} className="space-y-3 self-start rounded-xl border border-[#251a45] bg-panel p-5">
           <input className="inp" placeholder="Your name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
           <Stars value={f.rating} onPick={(n) => setF({ ...f, rating: n })} />
           <textarea className="inp" rows={4} placeholder="Your review of an EV or EV HEXA" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} required />
           {err && <p className="text-sm text-red-400">{err}</p>}
           <button className="btn w-full">Submit review</button></form>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           {!reviews.length && <p className="text-slate-500">No reviews yet. Be the first to write one.</p>}
           {reviews.map((r) => (
             <div key={r._id} className="rounded-xl border border-[#251a45] bg-panel p-4"><Stars value={r.rating} />
@@ -711,3 +711,4 @@ function MovingCar() {
     </div>
   );
 }
+
