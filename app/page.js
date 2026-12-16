@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import CarRig from "@/components/CarRig";
@@ -137,14 +137,14 @@ export default function Home() {
         <section id="articles" className="mx-auto max-w-6xl px-4 py-14">
           <h2 className="font-display text-3xl font-semibold">Latest articles</h2>
           {!articles.length && <p className="mt-4 text-slate-500">No articles published yet.</p>}
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid gap-0 sm:grid-cols-2 lg:grid-cols-3">
             {articles.map((a) => (
               <Link key={a._id} href={`/articles/${a.slug || a._id}`} className="block overflow-hidden rounded-xl border border-[#251a45] bg-panel hover:border-volt">
                 <Img src={a.image} alt={a.title} className="h-44 w-full object-cover" />
                 <div className="p-4"><h3 className="font-display text-xl font-semibold">{a.title}</h3>
                   <p className="mt-1 line-clamp-2 text-sm text-slate-400">{a.content}</p>
-                  <p className="mt-3 text-xs text-slate-500">By {a.author} · {fmt(a.createdAt)}</p>
-                  <p className="mt-2 flex gap-4 text-xs text-slate-400"><span>👍 {a.likes}</span><span>👎 {a.dislikes}</span><span>💬 {a.comments.length}</span></p></div>
+                  <p className="mt-3 text-xs text-slate-500">By {a.author} Â· {fmt(a.createdAt)}</p>
+                  <p className="mt-2 flex gap-4 text-xs text-slate-400"><span>ðŸ‘ {a.likes}</span><span>ðŸ‘Ž {a.dislikes}</span><span>ðŸ’¬ {a.comments.length}</span></p></div>
               </Link>))}
           </div>
         </section>
