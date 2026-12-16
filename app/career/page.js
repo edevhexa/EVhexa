@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useState } from "react";
 import Link from "next/link";
 import ThemeMenu from "@/components/ThemeMenu";
@@ -24,11 +24,11 @@ export default function CareerPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const subject = encodeURIComponent(`Career Application: ${form.role} — ${form.name}`);
+    const subject = encodeURIComponent(`Career Application: ${form.role} â€” ${form.name}`);
     const body = encodeURIComponent(
       `Name: ${form.name}\nEmail: ${form.email}\nRole: ${form.role}\nPortfolio / Link: ${form.portfolio || "N/A"}\n\nAbout:\n${form.message}`
     );
-    window.location.href = `mailto:contact@evhexa.com?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:ed.evhexa@gmail.com?subject=${subject}&body=${body}`;
     setSent(true);
   };
 
@@ -56,7 +56,7 @@ export default function CareerPage() {
         </Link>
         <h1 className="mt-2 font-display text-3xl font-bold uppercase md:text-4xl">Careers at EV HEXA</h1>
         <p className="mt-1 text-sm text-slate-400">
-          Build India&apos;s electric vehicle media coverage with us—remote and flexible collaboration options.
+          Build India&apos;s electric vehicle media coverage with usâ€”remote and flexible collaboration options.
         </p>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
@@ -75,8 +75,8 @@ export default function CareerPage() {
               </ul>
               <p className="mt-4 flex items-center gap-2 text-xs text-slate-400">
                 <Mail size={14} className="text-volt" /> Direct email:{" "}
-                <a href="mailto:contact@evhexa.com" className="font-semibold text-volt hover:underline">
-                  contact@evhexa.com
+                <a href="mailto:ed.evhexa@gmail.com" className="font-semibold text-volt hover:underline">
+                  ed.evhexa@gmail.com
                 </a>
               </p>
             </div>
@@ -127,7 +127,7 @@ export default function CareerPage() {
             />
             {sent && (
               <p className="flex items-center gap-1.5 text-xs text-hexa" role="status">
-                <CheckCircle2 size={15} /> Mail draft prepared for contact@evhexa.com.
+                <CheckCircle2 size={15} /> Mail draft prepared for ed.evhexa@gmail.com.
               </p>
             )}
             <button type="submit" className="btn w-full">

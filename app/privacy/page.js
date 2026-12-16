@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import Link from "next/link";
 import ThemeMenu from "@/components/ThemeMenu";
 import { ArrowLeft, Zap } from "lucide-react";
@@ -29,7 +29,7 @@ export default function PrivacyPage() {
           <ArrowLeft size={14} /> Back to Home
         </Link>
         <h1 className="mt-2 font-display text-3xl font-bold uppercase md:text-4xl">Privacy Policy</h1>
-        <p className="mt-1 text-sm text-slate-400">Last updated: November 2026 · EV HEXA</p>
+        <p className="mt-1 text-sm text-slate-400">Last updated: November 2026 Â· EV HEXA</p>
 
         <div className="mt-6 space-y-5 rounded-2xl border border-[#251a45] bg-panel p-6 text-sm leading-relaxed text-slate-300">
           <section>
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="font-display text-xl font-semibold text-white">2. Information You Provide</h2>
             <p className="mt-1.5">
-              We collect only the details you voluntarily submit—such as your name, star rating, and review or comment when posting feedback on an electric vehicle or article, or your name, email, phone number, and message when contacting us or applying for a role.
+              We collect only the details you voluntarily submitâ€”such as your name, star rating, and review or comment when posting feedback on an electric vehicle or article, or your name, email, phone number, and message when contacting us or applying for a role.
             </p>
           </section>
 
@@ -71,7 +71,7 @@ export default function PrivacyPage() {
             <h2 className="font-display text-xl font-semibold text-white">6. Data Retention &amp; Contact</h2>
             <p className="mt-1.5">
               We retain public reviews, comments, and editorial records while relevant to the platform or until removal is requested. To ask questions or request review/comment removal, write to{" "}
-              <span className="font-semibold text-volt">contact@evhexa.com</span>.
+              <span className="font-semibold text-volt">ed.evhexa@gmail.com</span>.
             </p>
           </section>
         </div>

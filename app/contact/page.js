@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useState } from "react";
 import Link from "next/link";
 import ThemeMenu from "@/components/ThemeMenu";
@@ -22,7 +22,7 @@ export default function ContactPage() {
     const body = encodeURIComponent(
       `Name: ${form.name}\nEmail: ${form.email}\nPhone: ${form.phone || "N/A"}\n\nMessage:\n${form.message}`
     );
-    window.location.href = `mailto:contact@evhexa.com?subject=${subj}&body=${body}`;
+    window.location.href = `mailto:ed.evhexa@gmail.com?subject=${subj}&body=${body}`;
     setSent(true);
   };
 
@@ -59,11 +59,11 @@ export default function ContactPage() {
             <ul className="mt-4 space-y-3.5">
               <li className="flex items-start gap-2.5">
                 <Phone size={16} className="mt-0.5 shrink-0 text-volt" />
-                <a href="tel:+910000000000" className="hover:text-volt">+91 00000 00000</a>
+                <a href="tel:+917234827449" className="hover:text-volt">+91 72348 27449</a>
               </li>
               <li className="flex items-start gap-2.5">
                 <Mail size={16} className="mt-0.5 shrink-0 text-volt" />
-                <a href="mailto:contact@evhexa.com" className="hover:text-volt">contact@evhexa.com</a>
+                <a href="mailto:ed.evhexa@gmail.com" className="hover:text-volt">ed.evhexa@gmail.com</a>
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin size={16} className="mt-0.5 shrink-0 text-volt" />
@@ -114,7 +114,7 @@ export default function ContactPage() {
             />
             {sent && (
               <p className="flex items-center gap-1.5 text-xs text-hexa" role="status">
-                <CheckCircle2 size={15} /> Mail draft prepared for contact@evhexa.com.
+                <CheckCircle2 size={15} /> Mail draft prepared for ed.evhexa@gmail.com.
               </p>
             )}
             <button type="submit" className="btn w-full">

@@ -76,21 +76,21 @@ export default function Home() {
         <div className="border-b border-[#251a45] bg-panel text-xs text-slate-300">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2">
             <div className="flex items-center gap-3 font-medium">
-              <a href="tel:+910000000000" className="flex items-center gap-1.5 hover:text-volt">
+              <a href="tel:+917234827449" className="flex items-center gap-1.5 hover:text-volt">
                 <Phone size={13} className="text-volt" />
-                <span>+91 00000 00000</span>
+                <span>+91 72348 27449</span>
               </a>
               <span className="opacity-35">|</span>
-              <a href="mailto:contact@evhexa.com" className="flex items-center gap-1.5 hover:text-volt">
+              <a href="mailto:ed.evhexa@gmail.com" className="flex items-center gap-1.5 hover:text-volt">
                 <Mail size={13} className="text-volt" />
-                <span>contact@evhexa.com</span>
+                <span>ed.evhexa@gmail.com</span>
               </a>
             </div>
             <div className="hidden items-center gap-2 md:flex">
               <div className="flex items-center gap-3">
                 <a href="https://www.instagram.com/evhexa.it/" target="_blank" rel="noreferrer" aria-label="Instagram" className="hover:text-volt"><Instagram size={14} /></a>
                 <a href="https://www.youtube.com/@EVHEXA" target="_blank" rel="noreferrer" aria-label="YouTube" className="hover:text-volt"><Youtube size={14} /></a>
-                <a href="#" aria-label="LinkedIn" className="hover:text-volt"><Linkedin size={14} /></a>
+                <a href="https://www.linkedin.com/company/nexwork-in/" target="_blank" rel="noreferrer" aria-label="LinkedIn" className="hover:text-volt"><Linkedin size={14} /></a>
               </div>
               <span className="opacity-35">|</span>
               <div className="flex items-center gap-3 font-semibold tracking-wide">
@@ -174,8 +174,8 @@ export default function Home() {
           <div>
             <p className="font-display text-xl font-semibold">Contact</p>
             <ul className="mt-3 space-y-2 text-sm text-slate-400">
-              <li className="flex gap-2"><Phone size={16} />+91 00000 00000</li>
-              <li className="flex gap-2"><Mail size={16} />contact@evhexa.com</li>
+              <li className="flex gap-2"><Phone size={16} />+91 72348 27449</li>
+              <li className="flex gap-2"><Mail size={16} />ed.evhexa@gmail.com</li>
               <li className="flex gap-2"><MapPin size={16} />Flat No. D-58, 12M-3-8, Gandhinagar, Sigra, Varanasi, U.P.-221010</li>
             </ul>
           </div>
@@ -711,4 +711,5 @@ function MovingCar() {
     </div>
   );
 }
+
 

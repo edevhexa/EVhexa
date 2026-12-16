@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import Link from "next/link";
 import ThemeMenu from "@/components/ThemeMenu";
 import { ArrowLeft, Mail, MapPin, Phone } from "lucide-react";
@@ -46,14 +46,14 @@ export default function InfoPage({ title, subtitle, type }) {
           {type === "career" && (
             <>
               <p>EV HEXA is growing its automotive and electric vehicle coverage across India. We welcome writers, EV reviewers, video editors, and researchers passionate about clean mobility.</p>
-              <p>Send your portfolio or sample work to <span className="font-semibold text-volt">contact@evhexa.com</span> with the role in the subject line.</p>
+              <p>Send your portfolio or sample work to <span className="font-semibold text-volt">ed.evhexa@gmail.com</span> with the role in the subject line.</p>
             </>
           )}
 
           {type === "contact" && (
             <ul className="space-y-3">
-              <li className="flex items-center gap-2.5"><Phone size={16} className="text-volt" /><span>+91 00000 00000</span></li>
-              <li className="flex items-center gap-2.5"><Mail size={16} className="text-volt" /><span>contact@evhexa.com</span></li>
+              <li className="flex items-center gap-2.5"><Phone size={16} className="text-volt" /><span>+91 72348 27449</span></li>
+              <li className="flex items-center gap-2.5"><Mail size={16} className="text-volt" /><span>ed.evhexa@gmail.com</span></li>
               <li className="flex items-center gap-2.5"><MapPin size={16} className="text-volt" /><span>Flat No. D-58, 12M-3-8, Gandhinagar, Sigra, Varanasi, U.P.-221010</span></li>
             </ul>
           )}
